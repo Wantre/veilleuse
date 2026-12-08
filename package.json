@@ -1,0 +1,16 @@
+{
+  "name": "veilleuse",
+  "version": "3.0.0",
+  "description": "Veilleuse : jeu d'horreur 3D à la première personne, dans le navigateur (PC et téléphone).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

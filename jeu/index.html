@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030406">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Veilleuse</title>
+<meta name="description" content="Un cauchemar jouable : garde les lumières allumées jusqu'à l'aube.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Veilleuse">
+<meta property="og:title" content="Veilleuse — un cauchemar jouable">
+<meta property="og:description" content="Jeu d'horreur 3D dans le navigateur : garde les lumières allumées jusqu'à l'aube. PC et téléphone.">
+<meta property="og:url" content="https://wantre.github.io/veilleuse/">
+<meta property="og:image" content="https://wantre.github.io/veilleuse/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un couloir sombre éclairé par une ampoule, une silhouette au fond.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="veil" class="veil"></div>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <div id="dot" aria-hidden="true"></div>
+  <div id="prompt" aria-live="polite"><kbd class="pc">E</kbd><span></span></div>
+  <p id="hint" role="status" aria-live="polite"></p>
+  <p id="hour" aria-hidden="true"></p>
+  <div id="torchbar" aria-hidden="true"><i></i></div>
+  <div id="slit" aria-hidden="true"></div>
+  <p id="relock" hidden>Clique pour reprendre la main.</p>
+</div>
+
+<!-- Commandes tactiles -->
+<div id="touch" hidden>
+  <div id="t-look" class="t-zone"></div>
+  <div id="t-move" class="t-zone"><div id="t-base"><i id="t-knob"></i></div></div>
+  <div class="t-top">
+    <button id="t-pause" class="tb tb--s" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button id="t-nb" class="tb tb--s" aria-label="Carnet"><svg viewBox="0 0 24 24"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9 8h6M9 12h6"/></svg></button>
+  </div>
+  <div class="t-left">
+    <button id="t-run" class="tb" aria-label="Courir" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 12h9M10 7l5 5-5 5M17 6v12"/></svg><span>Courir</span></button>
+  </div>
+  <div class="t-right">
+    <button id="t-use" class="tb tb--main" aria-label="Interagir"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v3.5c0 3.6-2.4 6.5-6 6.5-2.6 0-4-1.3-5.4-3.4L4.4 14a1.5 1.5 0 0 1 2.5-1.6L9 15"/></svg><span>Agir</span></button>
+    <button id="t-torch" class="tb" aria-label="Torche"><svg viewBox="0 0 24 24"><path d="M4 9h7l3-3h4v12h-4l-3-3H4zM18 9l3-1M18 12h3M18 15l3 1"/></svg><span>Torche</span></button>
+    <button id="t-candle" class="tb" aria-label="Bougie"><svg viewBox="0 0 24 24"><path d="M12 3c-2 2.5-2 4 0 5 2-1 2-2.5 0-5zM9 10h6v11H9z"/></svg><span>Bougie</span></button>
+    <button id="t-breath" class="tb" aria-label="Retenir son souffle (maintenir)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v2M7 8l1.5 1.5M17 8l-1.5 1.5M8 16c1.2 2 6.8 2 8 0"/></svg><span>Souffle</span></button>
+  </div>
+</div>
+<div id="rotate" hidden>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3"/><path d="M14 50c6 6 30 6 36 0M46 46l4 4-5 2"/></svg>
+  <p>Tourne le téléphone à l'horizontale pour jouer.</p>
+  <button class="btn" id="rot-ok">Continuer quand même</button>
+</div>
+
+<!-- Note lue -->
+<section id="note" class="paper" hidden aria-live="polite" aria-labelledby="no-t">
+  <h3 id="no-t"></h3>
+  <p id="no-x"></p>
+  <p class="paper-foot"><span class="pc">E ou Entrée pour refermer. La note est recopiée dans le carnet (Tab).</span><span class="tc">Touche la note pour la refermer. Elle est recopiée dans le carnet.</span></p>
+</section>
+
+<!-- Carnet -->
+<section id="carnet" class="paper paper--wide" hidden aria-labelledby="nb-t">
+  <div class="nb-map"><h2 id="nb-t">Carnet</h2><canvas id="nb-map" width="460" height="600" aria-label="Plan de la maison dessiné de mémoire"></canvas></div>
+  <div class="nb-text" id="nb-text"></div>
+  <p class="paper-foot"><span class="pc">Tab ou C pour fermer.</span><span class="tc">Bouton Carnet pour fermer.</span> La nuit continue pendant que tu lis.</p>
+</section>
+
+<!-- Tableau électrique -->
+<section id="panel" class="panel" hidden aria-labelledby="pn-t">
+  <h3 id="pn-t">Tableau électrique</h3>
+  <div class="pn-row" id="pn-fuse"><button data-lever="fuse" class="pn-fuse"><span>5</span> Remplacer le fusible</button></div>
+  <div class="pn-levers" id="pn-levers"></div>
+  <p class="pn-msg" id="pn-msg"></p>
+  <div class="pn-time"><i id="pn-bar"></i></div>
+  <p class="paper-foot"><span class="pc">Touches 1 à 4 (5 : fusible).</span><span class="tc">Touche les leviers.</span> Des pas descendent l'escalier.</p>
+</section>
+
+<!-- Avertissement -->
+<section id="warn" class="screen screen--narrow" aria-labelledby="warn-t">
+  <p class="mark">Veilleuse</p>
+  <h1 id="warn-t">Avant d'entrer</h1>
+  <p>Ce jeu montre du sang et une violence suggérée. Il contient des apparitions soudaines, des cris, des bruits d'os brisés et des lumières qui clignotent. Il a été fait pour faire peur.</p>
+  <p class="aside">Joue au casque, dans une pièce sombre, le son fait la moitié du travail.</p>
+  <label class="check"><input type="checkbox" id="w-flash"><span>Réduire les flashs et les clignotements</span></label>
+  <div class="actions"><button class="btn btn--main" id="w-go">Entrer</button></div>
+</section>
+
+<!-- Écran titre -->
+<section id="title" class="screen screen--title" hidden aria-labelledby="title-t">
+  <div class="title-wrap">
+    <h1 id="title-t" class="logo"><span>V</span><span>e</span><span>i</span><span>l</span><span>l</span><span>e</span><span>u</span><span>s</span><span>e</span></h1>
+    <p class="tag">Il fait encore jour. Pour l'instant.</p>
+  </div>
+  <nav class="menu" aria-label="Menu principal">
+    <div class="diff" role="radiogroup" aria-label="Difficulté">
+      <label><input type="radio" name="diff" value="leger"><span>Rêve léger</span></label>
+      <label><input type="radio" name="diff" value="cauchemar"><span>Cauchemar</span></label>
+      <label><input type="radio" name="diff" value="terreur"><span>Terreur nocturne</span></label>
+    </div>
+    <button data-act="start">Commencer la nuit</button>
+    <button data-act="settings">Réglages</button>
+    <button data-act="calib">Luminosité</button>
+    <button data-act="controls">Commandes</button>
+    <button data-act="credits">Crédits</button>
+  </nav>
+  <p class="foot">Casque conseillé. Survis jusqu'à 6 h.</p>
+</section>
+
+<!-- Calibration de la luminosité -->
+<section id="calib" class="screen screen--narrow" hidden aria-labelledby="cal-t">
+  <p class="mark">Veilleuse</p>
+  <h2 id="cal-t" class="cal-title">Régler le noir</h2>
+  <p>Fais glisser jusqu'à ce que la lune de gauche soit <em>à peine</em> visible et que la deuxième se voie nettement. Le jeu se joue dans la pénombre : trop clair, il ne fait plus peur ; trop sombre, on ne voit plus rien.</p>
+  <canvas id="cal-mire" width="760" height="190" role="img" aria-label="Mire : cinq lunes de plus en plus claires sur fond noir"></canvas>
+  <div class="field"><label for="c-bright">Luminosité</label><input type="range" id="c-bright" min="0.5" max="1.8" step="0.05"><output for="c-bright"></output></div>
+  <div class="actions"><button class="btn btn--main" id="c-ok">C'est bon</button></div>
+</section>
+
+<!-- Réglages -->
+<section id="settings" class="screen screen--panel" hidden aria-labelledby="set-t">
+  <h2 id="set-t">Réglages</h2>
+  <div class="field no-touch"><label for="s-sens">Sensibilité de la souris</label><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output for="s-sens"></output></div>
+  <div class="field only-touch"><label for="s-tsens">Sensibilité du regard au doigt</label><input type="range" id="s-tsens" min="0.3" max="2.5" step="0.05"><output for="s-tsens"></output></div>
+  <div class="field"><label for="s-input">Commandes</label>
+    <select id="s-input"><option value="auto">Automatique</option><option value="touch">Tactile (joystick et boutons)</option><option value="pc">Clavier et souris</option></select></div>
+  <div class="field"><label for="s-vol">Volume général</label><input type="range" id="s-vol" min="0" max="1" step="0.05"><output for="s-vol"></output></div>
+  <div class="field"><label for="s-mus">Musique</label><input type="range" id="s-mus" min="0" max="1" step="0.05"><output for="s-mus"></output></div>
+  <div class="field"><label for="s-sfx">Effets</label><input type="range" id="s-sfx" min="0" max="1" step="0.05"><output for="s-sfx"></output></div>
+  <div class="field"><label for="s-voi">Voix</label><input type="range" id="s-voi" min="0" max="1" step="0.05"><output for="s-voi"></output></div>
+  <div class="field"><label for="s-bright">Luminosité</label><input type="range" id="s-bright" min="0.5" max="1.8" step="0.05"><output for="s-bright"></output></div>
+  <canvas id="set-mire" class="mini-mire" width="380" height="80" role="img" aria-label="Mire de luminosité"></canvas>
+  <div class="field"><label for="s-qual">Qualité graphique</label>
+    <select id="s-qual"><option value="auto">Automatique (s'adapte à l'ordinateur)</option><option value="low">Basse (Chromebook, vieux portable)</option><option value="medium">Moyenne</option><option value="high">Haute</option></select></div>
+  <label class="check"><input type="checkbox" id="s-flash"><span>Réduire les flashs et les clignotements</span></label>
+  <p class="note" id="s-note" hidden>La nouvelle qualité s'applique après rechargement. <button class="link" id="s-reload">Recharger maintenant</button></p>
+  <div class="actions"><button class="btn" data-back>Retour</button></div>
+</section>
+
+<!-- Commandes -->
+<section id="controls" class="screen screen--panel" hidden aria-labelledby="ctl-t">
+  <h2 id="ctl-t">Commandes</h2>
+  <dl class="keys">
+    <dt><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Marcher</dd>
+    <dt><kbd>Maj</kbd></dt><dd>Courir (le souffle s'épuise)</dd>
+    <dt>Souris</dt><dd>Regarder</dd>
+    <dt><kbd>E</kbd> ou clic</dt><dd>Interrupteur, objets, notes, cachettes, téléphone</dd>
+    <dt><kbd>F</kbd></dt><dd>Lampe torche (fait reculer les ombres, ne compte pas comme une lumière)</dd>
+    <dt><kbd>G</kbd></dt><dd>Poser et allumer une bougie, ou craquer une allumette</dd>
+    <dt><kbd>Espace</kbd> maintenu</dt><dd>Retenir son souffle</dd>
+    <dt><kbd>Tab</kbd> ou <kbd>C</kbd></dt><dd>Carnet : plan, notes, poches</dd>
+    <dt><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></dt><dd>Leviers et fusible du tableau électrique</dd>
+    <dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>Marcher et tourner sans souris</dd>
+    <dt><kbd>Échap</kbd></dt><dd>Pause</dd>
+  </dl>
+  <h3 class="ctl-sub">Au téléphone (à l'horizontale)</h3>
+  <dl class="keys">
+    <dt>Pouce gauche</dt><dd>Joystick : marcher ; poussé au bout ou bouton Courir : courir</dd>
+    <dt>Glisser à droite</dt><dd>Regarder (sensibilité dans les Réglages)</dd>
+    <dt>Agir, Torche, Bougie</dt><dd>Interrupteurs et objets, lampe torche, bougie ou allumette</dd>
+    <dt>Souffle (maintenir)</dt><dd>Retenir son souffle</dd>
+    <dt>Carnet, Pause</dt><dd>En haut à droite ; au tableau électrique, touche les leviers</dd>
+  </dl>
+  <p class="aside">Chaque pièce a son interrupteur près de la porte. Quand le courant saute, le tableau électrique est à la cave, sous la buanderie : relève le levier tombé, puis le général. Caché, retiens ton souffle pour tenir plus longtemps.</p>
+  <div class="actions"><button class="btn" data-back>Retour</button></div>
+</section>
+
+<!-- Crédits -->
+<section id="credits" class="screen screen--panel" hidden aria-labelledby="cr-t">
+  <h2 id="cr-t">Crédits</h2>
+  <p>D'après un vrai cauchemar, raconté au réveil. Conception, code, sons et images faits à la main pour ce jeu : maison, textures et entités sont générées par le code, chaque son est synthétisé en direct.</p>
+  <p class="aside">Moteur 3D three.js (licence MIT). Polices IM Fell French Canon et Crimson Pro (SIL Open Font License 1.1). Musique originale synthétisée en direct (berceuse en ré mineur composée pour le jeu) ; « Au clair de la lune », air traditionnel du domaine public. Voix chuchotées générées avec espeak-ng (GPL v3, sortie audio libre d'usage) puis traitées.</p>
+  <div class="actions"><button class="btn" data-back>Retour</button></div>
+</section>
+
+<!-- Pause -->
+<section id="pause" class="screen screen--panel" hidden aria-labelledby="pa-t">
+  <h2 id="pa-t">Pause</h2>
+  <p class="aside" id="pa-time"></p>
+  <nav class="menu menu--small" aria-label="Pause">
+    <button data-act="resume">Reprendre</button>
+    <button data-act="settings">Réglages</button>
+    <button data-act="restart">Recommencer la nuit</button>
+    <button data-act="quit">Quitter vers le titre</button>
+  </nav>
+</section>
+
+<!-- Mort -->
+<section id="dead" class="screen screen--end" hidden aria-labelledby="de-t">
+  <h2 id="de-t">Puis plus rien.</h2>
+  <p class="end-hour" id="de-hour"></p>
+  <p class="aside" id="de-held"></p>
+  <nav class="menu menu--small" aria-label="Fin">
+    <button data-act="restart">Recommencer la nuit</button>
+    <button data-act="quit">Retour au titre</button>
+  </nav>
+</section>
+
+<!-- Aube -->
+<section id="won" class="screen screen--end screen--dawn" hidden aria-labelledby="wo-t">
+  <h2 id="wo-t">L'aube.</h2>
+  <p class="end-hour">Tu as gardé la lumière jusqu'au matin.</p>
+  <p class="aside" id="wo-stats"></p>
+  <nav class="menu menu--small" aria-label="Fin">
+    <button data-act="restart">Rejouer</button>
+    <button data-act="quit">Retour au titre</button>
+  </nav>
+</section>
+
+<!-- Fins -->
+<section id="fin" class="screen screen--end" hidden aria-labelledby="fi-t">
+  <h2 id="fi-t"></h2>
+  <p class="end-hour" id="fi-x"></p>
+  <p class="aside" id="fi-stats"></p>
+  <nav class="menu menu--small" aria-label="Fin">
+    <button data-act="restart">Rejouer</button>
+    <button data-act="quit">Retour au titre</button>
+  </nav>
+</section>
+
+<div id="fps" hidden></div>
+<script src="game.js"></script>
+</body>
+</html>
