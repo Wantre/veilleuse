@@ -88,14 +88,35 @@ function goFull() {
   const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); p && p.catch && p.catch(() => {}); } catch (e) { /* non pris en charge */ } };
   if (!document.fullscreenElement && !document.webkitFullscreenElement && rq) { try { const p = rq.call(d, { navigationUI: 'hide' }); if (p && p.then) p.then(lock, () => {}); else lock(); } catch (e) { lock(); } } else lock();
 }
-/* son : le contexte audio démarre au premier toucher (iOS exige un son joué dans le geste) */
+/* son : contexte créé / relancé SYNCHRONEMENT dans le geste (jamais après un await) + buffer silencieux joué dans le geste.
+   Android Chrome n'accepte que touchend / pointerup / click / keydown comme geste (pas pointerdown tactile) ;
+   iOS : session audio « lecture » pour ne pas être coupé par le bouton silencieux. Écouteurs gardés : ils ne font rien une fois le son actif. */
 function unlockAudio() {
-  if (game.state === 'paused') return;
-  game.audio.init(); game.audio.resume();
-  const c = game.audio.ctx; if (c) { try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) { /* */ } }
-  if (c && c.state === 'running') { document.removeEventListener('touchend', unlockAudio, true); document.removeEventListener('pointerdown', unlockAudio, true); }
+  const A = game.audio;
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* non pris en charge */ }
+  A.init(); const c = A.ctx; if (!c) return;
+  if (c.state !== 'running' && game.state !== 'paused') { try { const p = c.resume(); p && p.catch && p.catch(() => {}); } catch (e) { /* */ } }
+  if (!unlockAudio.primed || c.state !== 'running') { try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlockAudio.primed = true; } catch (e) { /* */ } }
+  if (!c.onstatechange) c.onstatechange = soundHint;
+  // en jeu sur téléphone : plein écran (sinon Android laisse la zone de l'encoche en bande noire en paysage)
+  if (touch && touch.on && game.state === 'play' && !document.fullscreenElement && !document.webkitFullscreenElement) goFull();
+  soundHint();
 }
-document.addEventListener('touchend', unlockAudio, true); document.addEventListener('pointerdown', unlockAudio, true);
+for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, true);
+/* retour dans l'onglet / fin d'un appel (iOS : état « interrupted ») : on relance le son si le jeu n'est pas en pause */
+document.addEventListener('visibilitychange', () => {
+  const c = game.audio.ctx; if (document.hidden || !c || game.state === 'paused') return;
+  if (c.state === 'suspended' || c.state === 'interrupted') { try { const p = c.resume(); p && p.catch && p.catch(() => {}); } catch (e) { /* */ } }
+  soundHint();
+});
+/* invite « Touchez pour activer le son » tant que le contexte n'est pas réellement en marche */
+function soundHint() {
+  const el = $('#sound-hint'); if (!el) return;
+  const c = game.audio.ctx, off = (!c || c.state !== 'running') && game.state !== 'paused' && settings.volume > 0;
+  el.textContent = touch && touch.on ? 'Touchez pour activer le son' : 'Cliquez pour activer le son';
+  el.hidden = !off;
+}
+setInterval(soundHint, 700);
 /* invitation à tourner le téléphone */
 let rotOk = false;
 function checkRotate() {
@@ -290,6 +311,8 @@ if (DEBUG) {
     keys(codes) { game.player.keys = new Set(codes); },
     notebook: toggleNotebook, closeOverlays, hudTick, touch, checkRotate,
     give(o) { Object.assign(game.inv, o); },
+    // niveau réel en sortie (après limiteur) : RMS mesuré par un analyseur branché sur la sortie
+    audioLevel() { const A = game.audio; if (!A.ctx) return { state: 'absent', rms: 0 }; if (!A._an) { A._an = A.ctx.createAnalyser(); A._an.fftSize = 2048; A.out_.connect(A._an); } const d = new Float32Array(2048); A._an.getFloatTimeDomainData(d); let s = 0; for (const v of d) s += v * v; return { state: A.ctx.state, rms: Math.sqrt(s / d.length), vol: A.volume, master: A.master.gain.value }; },
   };
 }
 }

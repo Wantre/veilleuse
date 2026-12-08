@@ -74,6 +74,11 @@ export class Game {
     this.buildHallucinations();
     this.state = 'title'; this.t = 25; this.speed = 1; this.diff = settings.diff || 'cauchemar';
     this.resize(); window.addEventListener('resize', () => this.resize());
+    // rotation / plein écran / barre d'adresse : les dimensions arrivent parfois en retard sur mobile
+    const later = () => { this.resize(); setTimeout(() => this.resize(), 250); setTimeout(() => this.resize(), 700); };
+    window.addEventListener('orientationchange', later); document.addEventListener('fullscreenchange', later); document.addEventListener('webkitfullscreenchange', later);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
+    if (window.ResizeObserver) new ResizeObserver(() => this.resize()).observe(this.renderer.domElement);
     this.applySettings();
     this.resetWorld();
     this.titleCam(0);
@@ -107,8 +112,11 @@ export class Game {
         const [r, d] = qq.shift(); if (d >= depth) continue;
         for (const pt of H.portals) {
           const o = pt.a === r ? pt.b : pt.b === r ? pt.a : null; if (!o || vis.has(o)) continue;
-          sph.center.copy(pt.pos); sph.center.y += 1.0;
-          if (!test || pt.pos.distanceTo(cam.position) < 1.8 || this._cf.intersectsSphere(sph)) { vis.add(o); qq.push([o, d + 1]); }
+          // ouverture réelle (boîte du passage) : une arche de 4 m ou une trémie d'escalier ne se résument pas à un point
+          let ok = !test;
+          if (!ok && pt.box) ok = pt.box.distanceToPoint(cam.position) < 1.2 || this._cf.intersectsBox(pt.box);
+          else if (!ok) { sph.center.copy(pt.pos); sph.center.y += 1.0; ok = pt.pos.distanceTo(cam.position) < 1.8 || this._cf.intersectsSphere(sph); }
+          if (ok) { vis.add(o); qq.push([o, d + 1]); }
         }
       }
     };
@@ -134,7 +142,10 @@ export class Game {
   }
   get D() { return DIFF[this.diff] || DIFF.cauchemar; }
   resize() {
-    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    // taille RÉELLE du canevas à l'écran (plein écran Android avec encoche : innerWidth peut être en retard ou exclure la zone de l'encoche)
+    const cv = this.renderer.domElement, de = document.documentElement;
+    const w = Math.max(1, Math.round(cv.clientWidth || de.clientWidth || window.innerWidth)), h = Math.max(1, Math.round(cv.clientHeight || de.clientHeight || window.innerHeight));
+    if (w === this._rw && h === this._rh && this.pr === this._rpr) return; this._rw = w; this._rh = h; this._rpr = this.pr;
     this.renderer.setPixelRatio(this.pr); this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.post.setSize(w, h, this.pr);
@@ -426,7 +437,7 @@ export class Game {
     P.stepT = (P.stepT ?? 0.6) - dt;
     if (P.stepT <= 0 && P.steps < 14) {
       P.steps++; const k = P.steps / 14;
-      const pos = new THREE.Vector3(15.4, lerp(0.1, -2.6, k) + 0.1, lerp(8.3, 11.3, k));
+      const pos = new THREE.Vector3(15.3, lerp(0.1, -2.6, k) + 0.1, lerp(10.6, 7.9, k)); // du haut (buanderie) vers le bas
       this.audio.stairStep(pos, k, k < 0.2 ? 2600 : false);
       if (P.steps === 2) this.hooks.hint('Quelqu\'un descend l\'escalier.', 2.5);
       const rest = P.max - P.t, left = 14 - P.steps;
@@ -613,7 +624,7 @@ export class Game {
       const sdb = this.byId.sdb, pos = new THREE.Vector3(0.45, 0.6, 10.6); this.audio.water(pos, 14); this.sched.after(14, () => this.audio.drip(pos));
       this.mark('~', pos);
     } else if (ev === 'ball') {
-      this.audio.laugh(new THREE.Vector3(0.6, 3.5, 5.2), 0.25); this.sched.after(1.2, () => this.audio.ball(new THREE.Vector3(0.6, 3.1, 4.8)));
+      this.audio.laugh(new THREE.Vector3(0.66, 3.5, 5.9), 0.25); this.sched.after(1.2, () => this.audio.ball(new THREE.Vector3(0.66, 3.1, 5.4)));
     } else if (ev === 'laugh') {
       const d = this.darkNeighbors(room, 2); const r = d.length ? pick(d) : this.byId.enfant;
       this.audio.laugh(this.randomIn(r).setY(r.floorY + 1.0), 0.25); this.sched.after(2.5, () => this.audio.voice('soleil', this.randomIn(r).setY(r.floorY + 1.0), 0.35));

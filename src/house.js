@@ -8,26 +8,32 @@ import { rand, clamp } from './util.js';
 export const LV = { C: -2.7, G: 0, U: 3.0 };
 const H = { C: 2.5, G: 2.8, U: 2.7 };
 const WT = 0.07; // demi-épaisseur de mur
+/* escaliers : rampe lisse (pas de marche à marche pour la collision) */
+export const STAIRS = {
+  main: { x0: 0, x1: 1.32, z0: 1.2, z1: 5.7, y0: 0, y1: 3.0 },          // entrée -> palier, monte vers +z, 1,25 m de passage
+  cave: { x0: 14.62, x1: 16, z0: 7.6, z1: 10.8, y0: -2.7, y1: 0 },     // cave -> buanderie, monte vers +z, 1,31 m de passage
+};
+export const stairH = (S, z) => S.y0 + clamp((z - S.z0) / (S.z1 - S.z0)) * (S.y1 - S.y0);
 
 /* ---------- pièces ---------- */
 const wpE = () => M.wp('damask', '#6f6a4c', '#3b3722');
 export const ROOM_DEFS = [
-  { id: 'entree', name: "l'entrée", lvl: 'G', box: [0, 0, 4, 6], wall: wpE, floor: () => M.tiles('#8a4e32', '#cdbb98', 10, '#5a4a3a'), bulb: [2.6, 2.3, 3.0], lamp: 'pendant', sw: [3.35, 1.2, 6, -1, 'z'], ceilHole: [0, 0.5, 1.2, 5] },
+  { id: 'entree', name: "l'entrée", lvl: 'G', box: [0, 0, 4, 6], wall: wpE, floor: () => M.tiles('#8a4e32', '#cdbb98', 10, '#5a4a3a'), bulb: [2.6, 2.3, 3.0], lamp: 'pendant', sw: [3.35, 1.2, 6, -1, 'z'], ceilHole: [0, 1.2, 1.32, 5.7] },
   { id: 'salon', name: 'le salon', lvl: 'G', box: [4, 0, 11, 6], wall: () => M.wp('damask', '#87665a', '#55362e'), floor: () => M.parquet('#6b4426'), bulb: [7.5, 2.2, 3.0], lamp: 'pendant', sw: [8.3, 1.2, 6, -1, 'z'] },
   { id: 'cuisine', name: 'la cuisine', lvl: 'G', box: [11, 0, 16, 6], wall: () => M.wp('tile', '#cbbf9f', '#7a705c', '#3c5a5a'), floor: () => M.tiles('#d6cdb8', '#2a2926', 8, '#9a927f'), bulb: [13.5, 2.7, 3.0], lamp: 'dome', sw: [12.15, 1.2, 6, -1, 'z'] },
   { id: 'couloir', name: 'le couloir', lvl: 'G', box: [0, 6, 8, 8], wall: () => M.wp('stripes', '#5d6957', '#3a4434', '#7a3a2a'), floor: () => M.parquet('#5a3a22'), bulb: [4, 2.7, 7], lamp: 'dome', sw: [6.4, 1.2, 6, 1, 'z'] },
   { id: 'couloirE', name: 'le fond du couloir', lvl: 'G', box: [8, 6, 16, 8], wall: () => M.wp('stripes', '#5d6957', '#3a4434', '#7a3a2a'), floor: () => M.parquet('#5a3a22'), bulb: [12, 2.7, 7], lamp: 'dome', sw: [9.0, 1.2, 6, 1, 'z'] },
   { id: 'sdb', name: 'la salle de bain', lvl: 'G', box: [0, 8, 4, 12], wall: () => M.wp('tile', '#a8b8b2', '#5c6a66', '#2e4a50'), floor: () => M.tiles('#e2ded3', null, 14, '#8f8b80'), bulb: [2, 2.35, 10], lamp: 'bare', sw: [2.75, 1.2, 8, 1, 'z'] },
   { id: 'sam', name: 'la salle à manger', lvl: 'G', box: [4, 8, 10, 12], wall: () => M.wp('stripes', '#6c5a3d', '#463620', '#7d2a1a'), floor: () => M.parquet('#6b4426'), bulb: [7, 2.1, 10], lamp: 'chandelier', sw: [7.75, 1.2, 8, 1, 'z'] },
-  { id: 'buanderie', name: 'la buanderie', lvl: 'G', box: [10, 8, 16, 12], wall: () => M.wp('paint', '#7d786a', '#000'), floor: () => M.tiles('#7a776e', '#6a675e', 6, '#4a4840'), bulb: [12.5, 2.3, 10], lamp: 'bare', sw: [12.25, 1.2, 8, 1, 'z'], floorHole: [14.8, 8, 16, 11.6] },
-  { id: 'palier', name: 'le palier', lvl: 'U', box: [0, 0, 4, 6], wall: wpE, floor: () => M.parquet('#5a3a22'), bulb: [2.6, 5.25, 3.2], lamp: 'pendant', sw: [4, 4.2, 4.5, -1, 'x'], floorHole: [0, 0.5, 1.2, 5] },
+  { id: 'buanderie', name: 'la buanderie', lvl: 'G', box: [10, 8, 16, 12], wall: () => M.wp('paint', '#7d786a', '#000'), floor: () => M.tiles('#7a776e', '#6a675e', 6, '#4a4840'), bulb: [12.5, 2.3, 10], lamp: 'bare', sw: [12.25, 1.2, 8, 1, 'z'], floorHole: [14.62, 8.2, 16, 10.8] },
+  { id: 'palier', name: 'le palier', lvl: 'U', box: [0, 0, 4, 6], wall: wpE, floor: () => M.parquet('#5a3a22'), bulb: [2.6, 5.25, 3.2], lamp: 'pendant', sw: [4, 4.2, 4.5, -1, 'x'], floorHole: [0, 1.2, 1.32, 5.7] },
   { id: 'chambre', name: 'la chambre', lvl: 'U', box: [4, 0, 10, 6], wall: () => M.wp('damask', '#4e5a68', '#2b3440'), floor: () => M.parquet('#6b4426'), bulb: [7, 5.2, 3], lamp: 'pendant', sw: [7.25, 4.2, 6, -1, 'z'] },
   { id: 'bureau', name: 'le bureau', lvl: 'U', box: [10, 0, 16, 6], wall: () => M.wp('stripes', '#6a5f4a', '#3a3326', '#5a4a2a'), floor: () => M.parquet('#4e3320'), bulb: [13, 5.62, 3], lamp: 'dome', sw: [13.25, 4.2, 6, -1, 'z'] },
   { id: 'couloirH', name: "le couloir de l'étage", lvl: 'U', box: [0, 6, 8, 8], wall: () => M.wp('stripes', '#5d6957', '#3a4434', '#7a3a2a'), floor: () => M.parquet('#5a3a22'), bulb: [5.2, 5.62, 7], lamp: 'dome', sw: [5.0, 4.2, 6, 1, 'z'] },
   { id: 'couloirHE', name: "le bout du couloir de l'étage", lvl: 'U', box: [8, 6, 16, 8], wall: () => M.wp('stripes', '#5d6957', '#3a4434', '#7a3a2a'), floor: () => M.parquet('#5a3a22'), bulb: [12, 5.62, 7], lamp: 'dome', sw: [11.6, 4.2, 6, 1, 'z'] },
   { id: 'sdbH', name: "la salle d'eau", lvl: 'U', box: [0, 8, 6, 12], wall: () => M.wp('tile', '#a8b8b2', '#5c6a66', '#2e4a50'), floor: () => M.tiles('#e2ded3', null, 14, '#8f8b80'), bulb: [3, 5.3, 10], lamp: 'bare', sw: [3.25, 4.2, 8, 1, 'z'] },
   { id: 'enfant', name: "la chambre d'enfant", lvl: 'U', box: [6, 8, 16, 12], wall: () => M.wp('kids', '#a6b4bc', '#efe6c4', '#6f8796'), floor: () => M.parquet('#7a5634'), bulb: [11, 5.2, 10], lamp: 'lantern', sw: [10.25, 4.2, 8, 1, 'z'] },
-  { id: 'cave', name: 'la cave', lvl: 'C', box: [8, 6, 16, 12], wall: () => M.concrete(), floor: () => M.concrete(), bulb: [11.5, -0.75, 9], lamp: 'bare', sw: [16, -1.5, 7.3, -1, 'x'], ceilHole: [14.8, 8, 16, 11.6], cellar: true },
+  { id: 'cave', name: 'la cave', lvl: 'C', box: [8, 6, 16, 12], wall: () => M.concrete(), floor: () => M.concrete(), bulb: [11.5, -0.75, 9], lamp: 'bare', sw: [16, -1.5, 7.3, -1, 'x'], ceilHole: [14.62, 8.2, 16, 10.8], cellar: true },
 ];
 
 /* ---------- ouvertures : axe 'z' = mur à z=at le long de x ; 'x' = mur à x=at le long de z ---------- */
@@ -108,6 +114,7 @@ function worldUV(g, su = 1, sv = 1, wall = null) {
 export class House {
   constructor(scene, quality) {
     this.scene = scene; this.quality = quality;
+    this.audit = typeof location !== 'undefined' && /[?&]debug=1/.test(location.search) ? [] : null; // relevé des faces pour l'audit z-fighting (debug seulement)
     this.root = new THREE.Group(); scene.add(this.root);
     this.b = new Builder();
     this.chunks = [];
@@ -134,6 +141,7 @@ export class House {
     const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
     g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     if (o.m) g.applyMatrix4(o.m);
+    else if (this.audit) this.audit.push({ k: 'box', b: [x0, y0, z0, x1, y1, z1], mat: mat.uuid });
     worldUV(g, o.su || 1, o.sv || 1);
     this.b.add(g, mat, o.cast !== false);
     if (o.col) this.addCol(g);
@@ -209,7 +217,11 @@ export class House {
       const cw = M.paint('#d8cfbb', 0.8);
       const yy = y0 + h;
       this.box(x0, yy - 0.08, z0, x1, yy, z0 + 0.1, cw, { cast: false }); this.box(x0, yy - 0.08, z1 - 0.1, x1, yy, z1, cw, { cast: false });
-      this.box(x0, yy - 0.08, z0, x0 + 0.1, yy, z1, cw, { cast: false }); this.box(x1 - 0.1, yy - 0.08, z0, x1, yy, z1, cw, { cast: false });
+      // côté ouest : interrompue au droit de la trémie de l'escalier (elle flottait sous le vide et dépassait sur les marches)
+      const hh = d.ceilHole && d.ceilHole[0] <= x0 + 0.1 ? d.ceilHole : null;
+      if (hh) { this.box(x0, yy - 0.08, z0, x0 + 0.1, yy, hh[1], cw, { cast: false }); this.box(x0, yy - 0.08, hh[3], x0 + 0.1, yy, z1, cw, { cast: false }); }
+      else this.box(x0, yy - 0.08, z0, x0 + 0.1, yy, z1, cw, { cast: false });
+      this.box(x1 - 0.1, yy - 0.08, z0, x1, yy, z1, cw, { cast: false });
     }
     this.lamp(room, d);
     this.switch(room, d);
@@ -222,6 +234,7 @@ export class House {
     if (axis === 'z') { if (ns < 0) g.rotateY(Math.PI); g.translate((r.a0 + r.a1) / 2, (r.b0 + r.b1) / 2, at); }
     else { g.rotateY(ns > 0 ? Math.PI / 2 : -Math.PI / 2); g.translate(at, (r.b0 + r.b1) / 2, (r.a0 + r.a1) / 2); }
     worldUV(g, cellar ? 2 : 1.4, cellar ? 2 : 2.8, wallUV);
+    if (this.audit) this.audit.push({ k: 'face', axis, at, ns, r: { ...r }, mat: mat.uuid });
     this.b.add(g, mat, true);
   }
   hplane([x0, z0, x1, z1], y, up, mat, s) {
@@ -229,6 +242,7 @@ export class House {
     g.rotateX(up > 0 ? -Math.PI / 2 : Math.PI / 2);
     g.translate((x0 + x1) / 2, y, (z0 + z1) / 2);
     worldUV(g, s, s);
+    if (this.audit) this.audit.push({ k: 'h', b: [x0, z0, x1, z1], y, up, mat: mat.uuid });
     this.b.add(g, mat, true);
   }
 
@@ -327,6 +341,8 @@ export class House {
   windowAt(o) {
     const y0 = LV[o.lvl], b0 = y0 + o.b0, b1 = y0 + o.b1, frame = M.paint('#e4dccb', 0.55), w = o.a1 - o.a0;
     const P = (a, b, a2, b2, d0, d1, mat, opt) => o.axis === 'z' ? this.box(a, b, o.at + d0, a2, b2, o.at + d1, mat, opt) : this.box(o.at + d0, b, a, o.at + d1, b2, a2, mat, opt);
+    // tableau (épaisseur du mur) tout autour de l'ouverture : sans lui, on voit dehors par la fente entre parement intérieur et extérieur
+    { const rv = M.paint('#d9d0bf', 0.85), e = 0.03; P(o.a0 - e, b0 - e, o.a0, b1 + e, -WT - 0.005, WT + 0.005, rv); P(o.a1, b0 - e, o.a1 + e, b1 + e, -WT - 0.005, WT + 0.005, rv); P(o.a0, b1, o.a1, b1 + e, -WT - 0.005, WT + 0.005, rv); if (o.type !== 'front') P(o.a0, b0 - e, o.a1, b0 - 0.003, -WT - 0.005, WT + 0.005, rv); }
     if (o.type === 'front') {
       // porte d'entrée fermée à clé, vitrage haut
       const dw = M.wood('#3b2416', 0.5);
@@ -363,26 +379,49 @@ export class House {
   }
 
   stairs() {
-    const wd = M.wood('#4a2e1a', 0.55), rail = M.wood('#2e1c10', 0.4);
-    for (let i = 0; i < 15; i++) this.box(WT, 0, 0.5 + 0.3 * i, 1.2, 0.2 * (i + 1), 0.5 + 0.3 * (i + 1), wd);
-    // rampe inclinée + balustres
-    const len = Math.hypot(4.5, 3.0), ang = Math.atan2(3.0, 4.5);
-    const rg = new THREE.BoxGeometry(0.06, 0.07, len); rg.rotateX(-ang); rg.translate(1.17, 0.95 + 1.5, 0.5 + 2.25); worldUV(rg); this.b.add(rg, rail);
-    for (let i = 0; i < 15; i++) { const z = 0.65 + 0.3 * i, yb = 0.2 * (i + 1); this.box(1.15, yb, z - 0.02, 1.19, 0.95 + (z - 0.5) * 3 / 4.5, z + 0.02, rail); }
-    // garde-corps du palier
-    for (let z = 0.6; z < 5; z += 0.18) this.box(1.15, 3.0, z - 0.02, 1.2, 3.95, z + 0.02, rail);
-    this.box(1.12, 3.95, 0.45, 1.24, 4.02, 5.0, rail);
-    this.box(0.07, 3.95, 0.44, 1.2, 4.02, 0.52, rail);
-    this.colliders.push({ x0: 1.1, x1: 1.26, z0: 0.45, z1: 5.0, y0: 2.95, y1: 4.1 }, { x0: 0, x1: 1.26, z0: 0.42, z1: 0.55, y0: 2.95, y1: 4.1 });
-    // tranche de dalle autour de la trémie
-    this.box(1.2, 2.8, 0.5, 1.26, 3.0, 5, wd); this.box(0, 2.8, 0.44, 1.26, 3.0, 0.5, wd);
-    // escalier de cave
-    const cw = M.wood('#3a2a1c', 0.9);
-    for (let k = 0; k < 12; k++) this.box(14.87, -2.7, 8 + 0.3 * k, 15.93, -2.7 + 0.225 * (k + 1), 8 + 0.3 * (k + 1), cw);
-    for (let z = 8.1; z < 11.6; z += 0.3) this.box(14.78, 0, z - 0.02, 14.82, 0.95, z + 0.02, rail);
-    this.box(14.75, 0.95, 8.07, 14.85, 1.02, 11.6, rail);
-    this.colliders.push({ x0: 14.72, x1: 14.86, z0: 8, z1: 11.6, y0: -0.1, y1: 1.1 });
-    this.box(14.8, -0.2, 11.6, 16, 0, 11.66, cw);
+    const wd = M.wood('#4a2e1a', 0.55), rail = M.wood('#2e1c10', 0.4), runner = M.fabric('#5a1f1a');
+    /* --- escalier principal : 15 marches pleines (jusqu'au sol), contre le mur ouest --- */
+    const S = STAIRS.main, n = 15, run = (S.z1 - S.z0) / n, rise = (S.y1 - S.y0) / n;
+    for (let i = 0; i < n; i++) {
+      const z0 = S.z0 + run * i;
+      this.box(WT, 0, z0, S.x1, rise * (i + 1), z0 + run, wd);
+      this.box(0.3, rise * (i + 1), z0 + 0.02, 1.0, rise * (i + 1) + 0.008, z0 + run, runner, { cast: false }); // tapis d'escalier
+    }
+    // limon côté vide (x1) et main courante inclinée sur balustres, côté vide seulement
+    const len = Math.hypot(S.z1 - S.z0, S.y1 - S.y0), ang = Math.atan2(S.y1 - S.y0, S.z1 - S.z0), xr = S.x1 - 0.03;
+    const rg = new THREE.BoxGeometry(0.06, 0.07, len); rg.rotateX(-ang); rg.translate(xr, 0.92 + (S.y0 + S.y1) / 2, (S.z0 + S.z1) / 2); worldUV(rg); this.b.add(rg, rail);
+    for (let i = 1; i < n; i++) { const z = S.z0 + run * (i + 0.5), yb = rise * (i + 1); this.box(xr - 0.02, yb, z - 0.02, xr + 0.02, 0.92 + stairH(S, z), z + 0.02, rail); }
+    this.box(xr - 0.05, 0, S.z0 + run * 0.5 - 0.05, xr + 0.05, 1.1, S.z0 + run * 0.5 + 0.05, rail); // poteau de départ
+    // on ne traverse pas la rampe depuis l'entrée (hors des deux premières marches, ouvertes de face)
+    this.colliders.push({ x0: S.x1 - 0.07, x1: S.x1 + 0.03, z0: S.z0 + run * 0.5 - 0.05, z1: S.z1, y0: -0.1, y1: 1.2 });
+    // garde-corps du palier : le long du vide (x1) jusqu'à 0,3 m du haut, et au fond de la trémie ; l'arrivée en haut reste dégagée
+    const gEnd = S.z1 - 0.3, Y = S.y1;
+    for (let z = S.z0 + 0.1; z < gEnd; z += 0.18) this.box(xr - 0.02, Y, z - 0.02, xr + 0.03, Y + 0.95, z + 0.02, rail);
+    this.box(xr - 0.05, Y + 0.95, S.z0 - 0.05, xr + 0.07, Y + 1.02, gEnd + 0.05, rail);
+    this.box(WT, Y + 0.95, S.z0 - 0.06, S.x1, Y + 1.02, S.z0 + 0.02, rail);
+    for (let x = 0.25; x < S.x1 - 0.1; x += 0.18) this.box(x - 0.02, Y, S.z0 - 0.04, x + 0.02, Y + 0.95, S.z0, rail);
+    this.box(xr - 0.06, Y, gEnd - 0.06, xr + 0.06, Y + 1.15, gEnd + 0.06, rail); // poteau d'arrivée
+    this.colliders.push({ x0: S.x1 - 0.08, x1: S.x1 + 0.05, z0: S.z0 - 0.06, z1: gEnd + 0.06, y0: Y - 0.05, y1: Y + 1.1 }, { x0: 0, x1: S.x1 + 0.05, z0: S.z0 - 0.08, z1: S.z0 + 0.02, y0: Y - 0.05, y1: Y + 1.1 });
+    // dessous plein de l'escalier : on ne passe pas dessous depuis le rez-de-chaussée (les pieds sur la rampe restent au-dessus)
+    { const zc = S.z0 + (1.45 / (S.y1 - S.y0)) * (S.z1 - S.z0); this.colliders.push({ x0: 0, x1: S.x1, z0: zc, z1: S.z1 + 0.02, y0: -0.1, y1: 1.0 }); }
+    // tranche de dalle autour de la trémie (entre plafond du bas et plancher du haut)
+    this.box(S.x1, 2.805, S.z0, S.x1 + 0.06, 2.995, S.z1, wd); this.box(0, 2.805, S.z0 - 0.06, S.x1 + 0.06, 2.995, S.z0, wd); // 5 mm en retrait : pas de z-fighting avec plafond/plancher
+    /* --- escalier de cave : marches pleines, rampe côté vide, arrivée en haut par l'ouest (1,1 m dégagé jusqu'au mur) --- */
+    const C = STAIRS.cave, cw = M.wood('#3a2a1c', 0.9), m = 12, cr = (C.z1 - C.z0) / m, ch = (C.y1 - C.y0) / m;
+    for (let k = 0; k < m; k++) this.box(C.x0, C.y0, C.z0 + cr * k, 16 - WT, C.y0 + ch * (k + 1), C.z0 + cr * (k + 1), cw);
+    const hz0 = 8.2; // trémie : z 8,2 -> 10,8
+    for (let z = hz0 + 0.1; z < C.z1 - 0.05; z += 0.3) this.box(C.x0 - 0.02, 0, z - 0.02, C.x0 + 0.02, 0.95, z + 0.02, rail);
+    this.box(C.x0 - 0.05, 0.95, hz0 - 0.05, C.x0 + 0.05, 1.02, C.z1 + 0.05, rail);
+    this.box(C.x0 - 0.06, 0, C.z1 - 0.06, C.x0 + 0.06, 1.1, C.z1 + 0.06, rail);
+    this.box(C.x0, 0.95, hz0 - 0.05, 16 - WT, 1.02, hz0 + 0.02, rail);
+    this.colliders.push({ x0: C.x0 - 0.07, x1: C.x0 + 0.06, z0: 8.0, z1: C.z1 + 0.06, y0: -0.1, y1: 1.1 }, { x0: C.x0, x1: 16, z0: 8.0, z1: hz0 + 0.02, y0: -0.1, y1: 1.1 });
+    // côté de l'escalier depuis la cave (marches pleines) : bloque l'accès latéral et le dessous
+    { const zc = C.z0 + (1.45 / (C.y1 - C.y0)) * (C.z1 - C.z0); this.colliders.push({ x0: C.x0 - 0.02, x1: 16, z0: zc, z1: C.z1 + 0.02, y0: C.y0 - 0.1, y1: C.y0 + 1.0 }); }
+    // main courante murale dans la cave (côté mur est)
+    const cl = Math.hypot(C.z1 - C.z0, C.y1 - C.y0), ca = Math.atan2(C.y1 - C.y0, C.z1 - C.z0);
+    const cg = new THREE.BoxGeometry(0.05, 0.05, cl); cg.rotateX(-ca); cg.translate(16 - WT - 0.06, 0.9 + (C.y0 + C.y1) / 2, (C.z0 + C.z1) / 2); worldUV(cg); this.b.add(cg, rail);
+    // tranche de dalle de la trémie
+    this.box(C.x0 - 0.06, -0.195, hz0, C.x0, -0.005, C.z1, cw); this.box(C.x0 - 0.06, -0.195, hz0 - 0.06, 16, -0.005, hz0, cw);
   }
 
   /* ---------- mobilier ---------- */
@@ -482,7 +521,7 @@ export class House {
     for (let i = 0; i < 4; i++) this.cyl(11.9 + i * 0.012, 0.9 + i * 0.012, 0.35, 0.12, 0.12, 0.012, M.porcelain(), { cast: false });
     for (let i = 0; i < 3; i++) this.cyl(14.75 + i * 0.16, 0.9, 0.3, 0.04, 0.035, 0.11, M.porcelain());
     this.box(12.0, 0.9, 0.08, 12.4, 1.25, 0.2, W('#3a2414', 0.5)); for (let i = 0; i < 4; i++) this.box(12.03 + i * 0.09, 1.25, 0.1, 12.09 + i * 0.09, 1.42, 0.18, M.metal(0x9a9a9a));
-    this.box(11.08, 1.2, 4.1, 11.1, 1.65, 4.45, M.paint('#d8ccb0', 0.9)); this.box(11.081, 1.62, 4.12, 11.1, 1.65, 4.43, M.paint('#8a2a1a', 0.9));
+    this.box(11.08, 1.2, 4.1, 11.1, 1.65, 4.45, M.paint('#d8ccb0', 0.9)); this.box(11.081, 1.62, 4.12, 11.103, 1.648, 4.43, M.paint('#8a2a1a', 0.9));
     this.box(15.25, 0.55, 2.6, 15.3, 0.95, 2.95, F('#c8b890', 1));
     this.cyl(12.55, 1.62, 0.25, 0.08, 0.08, 0.22, M.paint('#a8783a', 0.5)); this.cyl(12.8, 1.62, 0.25, 0.07, 0.07, 0.18, M.paint('#6a3a2a', 0.5));
     this.cyl(12.9, 0.76, 3.1, 0.12, 0.1, 0.05, M.porcelain()); this.cyl(13.5, 0.76, 3.3, 0.04, 0.035, 0.1, M.porcelain());
@@ -522,7 +561,7 @@ export class House {
     /* palier : horloge comtoise */
     this.box(3.5, 3.0, 1.6, 3.93, 5.1, 2.25, dark, { col: true });
     this.clock('x', 4, -1, 1.93, 4.55, 0.16, 0.42);
-    this.box(0.07, 3.0, 5.4, 0.45, 3.45, 5.93, oak);
+    this.box(3.5, 3.0, 3.0, 3.93, 3.45, 3.62, oak, { col: true }); // coffre (déplacé : il gênait l'arrivée de l'escalier)
     frame('x', 0, 1, 3.0, 4.6, 0.4, 0.5, 9, 'portrait');
     /* chambre */
     this.piece(5.2, 3.0, 2.7, 0, (p) => { p.box(-1.1, 0, -0.85, 0.95, 0.35, 0.85, dark); p.box(-1.1, 0.35, -0.82, 0.92, 0.6, 0.82, F('#d8d0bc')); p.box(-1.08, 0.6, -0.8, 0.95, 0.66, 0.8, F('#6a2a2a', 1)); p.box(-1.13, 0, -0.88, -1.05, 1.25, 0.88, dark); for (const b of [-0.4, 0.4]) p.sphere(-0.85, 0.7, b, 0.22, F('#e0d8c4'), 0.35); });
@@ -547,7 +586,7 @@ export class House {
     frame('z', 8, -1, 14.2, 4.6, 0.35, 0.45, 11, 'portrait'); frame('z', 6, 1, 11.0, 4.6, 0.6, 0.4, 12, 'landscape'); frame('z', 8, -1, 12.5, 4.6, 0.3, 0.4, 13, 'portrait');
     this.spots.writing = { axis: 'z', at: 8, ns: -1, a: 4.8, y: 4.3 };
     /* salle d'eau */
-    this.box(0.07, 3.0, 10.9, 1.1, 3.12, 11.93, enamel, { col: true }); this.box(1.08, 3.0, 10.9, 1.1, 5.1, 11.93, M.glass(), { cast: false });
+    this.box(0.07, 3.0, 10.9, 1.075, 3.12, 11.93, enamel, { col: true }); this.box(1.08, 3.0, 10.905, 1.1, 5.1, 11.925, M.glass(), { cast: false });
     this.cyl(0.4, 4.9, 11.4, 0.08, 0.08, 0.03, M.metal());
     this.box(5.5, 3.0, 9.3, 5.93, 3.82, 9.9, enamel, { col: true }); this.box(5.91, 4.15, 9.25, 5.93, 4.85, 9.95, M.mirror());
     /* chambre d'enfant */
@@ -675,13 +714,17 @@ export class House {
       const y = LV[o.lvl] + 1, m = (o.a0 + o.a1) / 2;
       const p1 = o.axis === 'z' ? [m, y, o.at - 0.3] : [o.at - 0.3, y, m], p2 = o.axis === 'z' ? [m, y, o.at + 0.3] : [o.at + 0.3, y, m];
       const r1 = byPt(...p1), r2 = byPt(...p2);
-      if (r1 && r2) { r1.neighbors.push(r2); r2.neighbors.push(r1); this.portals.push({ a: r1, b: r2, pos: new THREE.Vector3(o.axis === 'z' ? m : o.at, LV[o.lvl], o.axis === 'z' ? o.at : m) }); }
+      if (r1 && r2) { r1.neighbors.push(r2); r2.neighbors.push(r1); const yb = LV[o.lvl], yt = o.type === 'arch' ? LV[o.lvl] + H[o.lvl] : LV[o.lvl] + o.b1, e = 0.2;
+        const box = o.axis === 'z' ? new THREE.Box3(new THREE.Vector3(o.a0, yb, o.at - e), new THREE.Vector3(o.a1, yt, o.at + e)) : new THREE.Box3(new THREE.Vector3(o.at - e, yb, o.a0), new THREE.Vector3(o.at + e, yt, o.a1));
+        this.portals.push({ a: r1, b: r2, box, pos: new THREE.Vector3(o.axis === 'z' ? m : o.at, LV[o.lvl], o.axis === 'z' ? o.at : m) }); }
     }
     const ent = this.rooms.find((r) => r.id === 'entree'), pal = this.rooms.find((r) => r.id === 'palier');
     ent.neighbors.push(pal); pal.neighbors.push(ent);
     const bua = this.rooms.find((r) => r.id === 'buanderie'), cave = this.rooms.find((r) => r.id === 'cave');
     bua.neighbors.push(cave); cave.neighbors.push(bua);
-    this.portals.push({ a: ent, b: pal, pos: new THREE.Vector3(0.6, 1.5, 3) }, { a: bua, b: cave, pos: new THREE.Vector3(15.4, -1.3, 9.8) });
+    const SM = STAIRS.main, SC = STAIRS.cave;
+    this.portals.push({ a: ent, b: pal, pos: new THREE.Vector3(0.66, 1.5, 3.45), box: new THREE.Box3(new THREE.Vector3(SM.x0, SM.y0, SM.z0 - 0.1), new THREE.Vector3(SM.x1 + 0.1, SM.y1 + 1.2, SM.z1 + 0.3)) },
+      { a: bua, b: cave, pos: new THREE.Vector3(15.3, -1.3, 9.2), box: new THREE.Box3(new THREE.Vector3(SC.x0 - 0.1, SC.y0, SC.z0 - 0.1), new THREE.Vector3(SC.x1, SC.y1 + 1.2, SC.z1 + 0.3)) });
   }
   roomKeyOf(g) {
     g.computeBoundingBox(); const bb = g.boundingBox, c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3());
@@ -736,16 +779,15 @@ export class House {
   }
   /* nature du sol sous les pieds : parquet, carrelage, tapis, marches, béton */
   surfaceAt(p) {
-    if (p.x >= 0 && p.x <= 1.2 && p.z >= 0.5 && p.z <= 5.0 && p.y > 0.05 && p.y < 2.95) return 'stairs';
-    if (p.x >= 14.8 && p.x <= 16 && p.z >= 8 && p.z <= 11.6 && p.y < -0.05 && p.y > -2.65) return 'stairs';
+    for (const S of [STAIRS.main, STAIRS.cave]) if (p.x >= S.x0 && p.x <= S.x1 && p.z >= S.z0 && p.z <= S.z1 && p.y > S.y0 + 0.05 && p.y < S.y1 - 0.05) return 'stairs';
     if (p.y < -1) return 'stone';
     for (const r of this.rugs) if (p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1 && Math.abs(p.y - r.y) < 0.5) return 'rug';
     const room = this.roomAt(p.clone ? p.clone().setY(p.y + 0.5) : p);
     return room && /sdb|cuisine|entree|buanderie/.test(room.id) ? 'tile' : 'wood';
   }
   floorAt(x, z, y) {
-    if (x >= 0 && x <= 1.2 && z >= 0.5 && z <= 5.0 && y < 3.4) return clamp((z - 0.5) / 4.5) * 3.0;
-    if (x >= 14.8 && x <= 16 && z >= 8 && z <= 11.6 && y < 0.4) return -2.7 + clamp((z - 8) / 3.6) * 2.7;
+    // sur une rampe d'escalier : seulement si les pieds sont près de sa surface (pas depuis l'étage du dessus ni la pièce d'à côté)
+    for (const S of [STAIRS.main, STAIRS.cave]) if (x >= S.x0 && x <= S.x1 && z >= S.z0 - 0.05 && z <= S.z1 + 0.05) { const h = stairH(S, z); if (y < h + 0.9 && y > h - 1.2) return h; }
     if (y > 1.8) return 3.0; if (y > -1.6) return 0; return -2.7;
   }
 }

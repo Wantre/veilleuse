@@ -26,6 +26,16 @@ export class Player {
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
   reset(x, z, yaw) { this.pos.set(x, this.house.floorAt(x, z, 0.5), z); this.yaw = yaw; this.pitch = -0.05; this.vel.set(0, 0, 0); this.stamina = 1; this.keys.clear(); this.joy.x = this.joy.y = 0; this.runTouch = this.touchHold = this.joyRun = false; this.air = 1; this.holding = false; this.gasping = 0; this.hidden = null; }
   get eye() { return this.cam.position; }
+  /* vrai si le corps (cercle RAD) mord un collider ou un battant : sert de garde-fou après collide() */
+  overlaps(x, z, tol = 0.02) {
+    const feet = this.pos.y, top = feet + 1.75, low = feet + 0.4, r = RAD - tol;
+    for (const c of this.house.colliders) {
+      if (c.y1 <= low || c.y0 >= top) continue;
+      const dx = x - clamp(x, c.x0, c.x1), dz = z - clamp(z, c.z0, c.z1);
+      if (dx * dx + dz * dz < r * r) return true;
+    }
+    return false;
+  }
   collide(nx, nz) {
     const feet = this.pos.y, top = feet + 1.75, low = feet + 0.4;
     for (let it = 0; it < 3; it++) {
@@ -83,6 +93,8 @@ export class Player {
     this.vel.z = lerp(this.vel.z, wish.z * speed, 1 - Math.exp(-dt * 10));
     let nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
     [nx, nz] = this.collide(nx, nz);
+    // coin trop étroit (meuble contre un mur) : collide() peut osciller et finir dans le mur -> on reste sur place
+    if (this.overlaps(nx, nz) && !this.overlaps(this.pos.x, this.pos.z)) { nx = this.pos.x; nz = this.pos.z; }
     // escaliers : marche franchissable si < 0.45 m
     const fy = this.house.floorAt(nx, nz, this.pos.y + 0.3);
     if (fy - this.pos.y > 0.45) { nx = this.pos.x; nz = this.pos.z; }

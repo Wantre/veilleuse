@@ -66,6 +66,21 @@ graphique automatique part d'un palier plus bas pour rester fluide.
 
 Plus de détails sur les mécaniques (lumière, prémonition, cachettes, entités, fins) : [jeu/LISEZMOI.md](jeu/LISEZMOI.md).
 
+## Journal des versions
+
+### v3.1 (8 décembre 2026)
+
+- Escalier principal : passage dégagé de 1,25 m, rambarde seulement côté vide, marches remplacées par une rampe lisse (clavier et joystick).
+- Escalier de la cave refait : toute la cave était inaccessible, elle l'est maintenant.
+- Carte entièrement accessible : les 129 pièces, objets, interrupteurs et cachettes sont atteignables (117 avant), vérifié par un parcours automatique sur PC et sur Pixel 7 en paysage.
+- Murs : plus aucune vue à travers (1 257 vues sur 5 952 avant, 0 sur 5 904 après).
+- Son sur téléphone : démarrage au premier toucher sur Android et iPhone, invite « Touchez pour activer le son » si le navigateur le bloque.
+- Interface mobile : bande noire à gauche supprimée, boutons Souffle et Bougie mieux espacés.
+
+### v3.0
+
+Première publication : jeu 3D, mode téléphone, GitHub Pages.
+
 ## Licences
 
 | Élément | Licence |
